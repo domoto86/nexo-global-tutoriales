@@ -1,227 +1,215 @@
-# Nexo Global Academy — Plan para Lovable + GitHub + Firebase
+# Nexo Global — App de onboarding (Lovable + GitHub + Firebase)
 
-Basado en lo que hay hoy en `domoto86/nexo-global-tutoriales` (`index.html`, V1.56):
-un solo archivo de 18 MB con todas las imágenes incrustadas, que contiene:
+**Objetivo:** que la persona que invita un líder abra su cuenta sola, paso a paso, y que el líder
+tenga que intervenir solo cuando de verdad hace falta.
 
-- **Hub "Explora Nexo Global"** con 3 entradas: Tutoriales, Presentación, Comparador.
-- **5 tutoriales interactivos** (simulación de pantallas en un "teléfono", con pasos animados):
-  1. Crear cuenta en Nexo (Sign Up → Verify → email)
-  2. Conectar tu cuenta con CopyX
-  3. Verificación KYC en TAG Markets (fotos de documento y cara)
-  4. Cómo realizar un depósito
-  5. Conectarte con Luigi o Mario (Reinvest, Details, Performance)
-- **Presentación Nexo Global** (diapositivas).
-- **Comparador "¿Reinvertir o retirar las ganancias?"** con referencia histórica de Sara,
-  escenario configurable, gráficas y sección de metodología y riesgos.
-- Cierre de cada tutorial con "¡Ahora hazlo tú / desde tu celular!".
+**Herramientas:** Lovable (diseño y cambios pidiéndolos en español) ⇄ GitHub (código, se sincroniza solo)
+→ Firebase (inicio de sesión con Google, Firestore, Storage y Hosting).
+
+> Lovable genera React + Vite, no Next.js. Para esta app no hace falta Next.js.
 
 ---
 
-## 0. Decisión importante: Lovable no genera Next.js
+## 1. Cómo se vincula el referido al líder (un solo link)
 
-Lovable crea proyectos **React + Vite + TypeScript + Tailwind + shadcn/ui**. No hace Next.js.
+Hoy, como muestra el tutorial "Crear cuenta en Nexo", el líder copia su **Referral Link** en Nexo
+y lo manda por WhatsApp. El cliente abre ese link, se registra, y **Nexo ya lo deja asociado al líder**.
+Eso no hay que cambiarlo: la app lo aprovecha.
 
-| Opción | Cuándo |
-|---|---|
-| **A. Lovable (Vite + React) + Firebase** — recomendada | Quieres editar con prompts visuales y verlo en vivo. Para este sitio (tutoriales, comparador, login, progreso) no necesitas nada exclusivo de Next.js. |
-| B. Next.js en GitHub, trabajado con Claude Code | Necesitas SSR/SEO fuerte o API routes. Aquí Lovable no aplica; se construye en el repo directamente. |
+**Flujo nuevo:**
 
-El resto de este plan asume la **opción A**. El flujo es:
+1. El líder entra a la app una vez y guarda en su perfil:
+   su nombre, su WhatsApp y **su Referral Link de Nexo**.
+2. La app le da **un solo link para compartir**: `https://<app>.web.app/r/enrique`.
+3. El cliente abre ese link → ve "Te invitó Enrique" con su foto → entra con Google.
+   La app lo guarda como referido de Enrique.
+4. En el paso 1 ("Crear cuenta en Nexo") el botón **"Crear mi cuenta"** abre el
+   **Referral Link de Nexo de Enrique**. Así Nexo también lo deja asociado al líder, igual que hoy.
 
-```
-Lovable  ⇄  GitHub (repo nuevo, sync en ambos sentidos)  →  Firebase (Auth, Firestore, Storage, Hosting)
-```
+Resultado: el líder manda un solo link y el cliente queda asociado a él en Nexo y en la app.
+
+**Si el cliente llegó solo con el link de Nexo** (sin pasar por la app): al entrar a la app le
+pregunta "¿Quién te invitó?" y escribe el código del líder (`enrique`) o lo elige de una lista.
+
+**Límite honesto:** Nexo, CopyX y TAG Markets no tienen una API pública que avise a la app cuando
+se completa un paso. El cliente marca "¡Listo!" en cada paso y el líder puede confirmarlo con lo que
+ve en IB Portal.
 
 ---
 
-## 1. Preparar Firebase (10 min, en console.firebase.google.com)
+## 2. Lo que hace la app
 
-1. Crear proyecto `nexo-global-academy`.
-2. **Authentication** → activar *Email/Password* y *Google*.
-3. **Firestore Database** → crear en modo producción (región `us-east1` o la más cercana).
-4. **Storage** → activar (aquí van las imágenes que hoy están incrustadas en el HTML).
-5. **Configuración del proyecto → Tus apps → Web** → registrar app y copiar el objeto `firebaseConfig`.
-   - Esa config web **no es secreta** (va en el navegador siempre); la seguridad la dan las *Rules* del paso 6.
-6. Pegar estas reglas:
+1. **Mi camino**: el cliente ve sus pasos en orden, cada uno con su minitutorial animado
+   (los de la página actual) y una casilla "¡Listo!". El avance queda guardado en la nube.
+   1. Crear cuenta en Nexo (con el link del líder)
+   2. Conectar la cuenta con CopyX
+   3. Verificación KYC en TAG Markets
+   4. Depósito (incluye los tutoriales de BIX: registro, Android/iOS, wallet → TAG)
+   5. Conectarse con Luigi o Mario
+2. **Botón "Me atasqué"** en cada paso: abre WhatsApp con el líder y el mensaje ya escrito:
+   *"Hola Enrique, soy Ana. Estoy en el paso 3 (KYC TAG Markets): no me acepta la foto del reverso."*
+   Además queda registrado para el panel del líder.
+3. **Panel del líder**: lista de sus referidos con el paso en que va cada uno, quién pidió ayuda
+   y quién lleva X días sin avanzar, con botón directo a WhatsApp de cada uno.
+4. **Biblioteca**: todos los tutoriales sueltos, la Presentación Nexo Global y el
+   Comparador "¿Reinvertir o retirar?" (con la referencia de Sara y la sección de riesgos).
+5. **App instalable (PWA)**: se instala desde el navegador con ícono propio, sin tiendas.
+6. **Rápida**: las ~148 imágenes y videos salen del archivo de 18 MB y pasan a Firebase Storage.
 
-**Firestore rules**
+---
+
+## 3. Firebase (lo haces tú en console.firebase.google.com)
+
+1. Crear proyecto, por ejemplo `nexo-onboarding`. Google Analytics es opcional.
+2. Agregar app web (`</>`), marca "Firebase Hosting" y copia el bloque `firebaseConfig`.
+   No es secreto: va dentro de la app. La seguridad la dan las reglas.
+3. Authentication → Comenzar → activa **Google**.
+4. Firestore Database → modo producción → región `southamerica-east1` o `us-central1`.
+5. Storage → activar.
+
+### Datos
+
+```
+leaders/{slug}   { uid, name, whatsapp, nexoRefLink, photoUrl, active }
+users/{uid}      { name, email, photoUrl, phone, role: "client"|"leader"|"admin",
+                   leaderSlug, leaderOf?, steps: { cuenta: true, copyx: false, ... },
+                   currentStep, lastActivityAt, createdAt }
+help/{id}        { uid, name, leaderSlug, step, message, createdAt, resolved }
+tutorials/{id}   contenido de los tutoriales (lo edita el admin)
+```
+
+### Reglas de Firestore
+
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function isAdmin() {
-      return request.auth != null &&
-        get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function me()      { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function signedIn(){ return request.auth != null; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function leads(slug){ return signedIn() && me().role == 'leader' && me().leaderOf == slug; }
+
+    match /leaders/{slug} {
+      allow read: if true;                       // la página /r/enrique muestra nombre y foto
+      allow update: if leads(slug) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name','whatsapp','nexoRefLink','photoUrl']);
+      allow create, delete: if isAdmin();
     }
-    match /tutorials/{id}        { allow read: if true; allow write: if isAdmin(); }
-    match /tutorials/{id}/steps/{s} { allow read: if true; allow write: if isAdmin(); }
-    match /slides/{id}           { allow read: if true; allow write: if isAdmin(); }
     match /users/{uid} {
-      allow read: if request.auth.uid == uid || isAdmin();
-      allow create: if request.auth.uid == uid && !('role' in request.resource.data);
-      allow update: if request.auth.uid == uid &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
-      match /progress/{tid}  { allow read, write: if request.auth.uid == uid; }
-      match /scenarios/{sid} { allow read, write: if request.auth.uid == uid; }
+      allow read: if request.auth.uid == uid || isAdmin() || leads(resource.data.leaderSlug);
+      allow create: if request.auth.uid == uid &&
+        request.resource.data.role == 'client' && !('leaderOf' in request.resource.data);
+      allow update: if (request.auth.uid == uid &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role','leaderOf']) &&
+          (resource.data.leaderSlug == null ||
+           request.resource.data.leaderSlug == resource.data.leaderSlug))
+        || isAdmin();
     }
+    match /help/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid ||
+                     leads(resource.data.leaderSlug) || isAdmin());
+      allow update: if leads(resource.data.leaderSlug) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved']);
+    }
+    match /tutorials/{id=**} { allow read: if true; allow write: if isAdmin(); }
   }
 }
 ```
 
-**Storage rules**
-```
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /public/{all=**} { allow read: if true; allow write: if request.auth != null &&
-      firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
-  }
-}
-```
-
-7. Para hacerte admin: después de registrarte en la app, en Firestore abre `users/{tu uid}` y añade a mano `role: "admin"`.
+**Para crear un líder:** el admin crea `leaders/enrique` y en `users/{uid de Enrique}` pone
+`role: "leader"` y `leaderOf: "enrique"`. Tu usuario: `role: "admin"` a mano en la consola la primera vez.
 
 ---
 
-## 2. Conectar Lovable con GitHub
+## 4. Lovable + GitHub (lo haces tú, unos 10 minutos)
 
-1. En lovable.dev → **New project** → pega el **Prompt 1** de abajo.
-2. Cuando exista el proyecto: **Settings → GitHub → Connect** → autoriza tu cuenta `domoto86` → *Create repository* (ej. `nexo-global-academy`).
-3. Desde ahí, cada cambio en Lovable hace commit en `main`, y cada push a `main` aparece en Lovable.
-   - Trabaja en ramas solo desde fuera de Lovable; Lovable sincroniza la rama por defecto.
-4. El repo actual `nexo-global-tutoriales` queda como referencia/legado (no lo borres).
+1. En lovable.dev crea un proyecto con el **Prompt 1**.
+2. En el proyecto: **GitHub → Connect** → deja que cree el repositorio y **dime cómo se llama**.
+3. Con ese nombre pido permiso para escribir en él y yo hago la parte pesada:
+   pasar los tutoriales y las imágenes, Firebase, reglas y PWA.
+   Tú sigues ajustando lo visual en Lovable; los cambios de los dos se juntan en GitHub.
 
----
+Si prefieres hacerlo todo tú en Lovable, aquí van los prompts en orden.
 
-## 3. Prompts para Lovable (pegar uno por uno, en orden)
-
-> Consejo: un prompt por mensaje. Revisa la vista previa antes de pasar al siguiente.
-
-### Prompt 1 — Base y diseño
+### Prompt 1 — Base
 ```
-Crea "Nexo Global Academy", un centro interactivo de tutoriales en español (con opción de inglés más adelante).
-Stack: React + Vite + TypeScript + Tailwind + shadcn/ui + React Router + Framer Motion + Recharts.
-Diseño moderno, oscuro por defecto con modo claro, acentos en verde/azul, tipografía Inter, mobile-first.
-Rutas:
-- "/" Hub con 3 tarjetas grandes: Tutoriales, Presentación Nexo Global, Comparador de estrategias.
-- "/tutoriales" lista de tutoriales con progreso.
-- "/tutoriales/:slug" reproductor de tutorial.
-- "/presentacion" diapositivas.
-- "/comparador" simulador reinvertir vs retirar.
-- "/login", "/perfil", "/admin".
-Header con logo, navegación y botón de iniciar sesión. Footer con aviso de riesgo:
-"Contenido educativo. No es asesoría financiera. Las rentabilidades pasadas no garantizan resultados futuros."
-Por ahora usa datos de ejemplo locales en src/data/.
+Crea "Nexo Global Onboarding", una app móvil (PWA) en español para que personas invitadas por un líder
+abran su cuenta paso a paso. Diseño moderno, mobile-first, modo oscuro y claro, tipografía Inter,
+botones grandes y textos simples. React + Vite + TypeScript + Tailwind + shadcn/ui + Framer Motion.
+Rutas: "/" bienvenida, "/r/:slug" invitación del líder, "/camino" Mi camino, "/paso/:id" paso con
+tutorial, "/biblioteca", "/presentacion", "/comparador", "/lider" panel del líder, "/admin".
+Usa datos de ejemplo locales por ahora. Footer: "Contenido educativo. No es asesoría financiera."
 ```
 
-### Prompt 2 — Firebase
+### Prompt 2 — Firebase y login
 ```
-Integra Firebase usando el SDK modular v10+ (npm "firebase").
-Crea src/lib/firebase.ts que inicialice la app con esta configuración y exporte auth, db (Firestore) y storage:
-<PEGA AQUÍ TU firebaseConfig>
-Crea un AuthProvider con React context: usuario actual, loading, loginEmail, registerEmail, loginGoogle, logout.
-Al registrarse por primera vez, crea el documento users/{uid} con { displayName, email, createdAt, lang: "es" } (sin campo role).
-Lee users/{uid}.role para saber si es admin.
-Página /login con pestañas Iniciar sesión / Crear cuenta y botón "Continuar con Google".
-Protege /perfil (requiere login) y /admin (requiere role == "admin").
+Integra Firebase (SDK modular v10+). Crea src/lib/firebase.ts con esta configuración y exporta auth, db y storage:
+<PEGA TU firebaseConfig>
+Login solo con Google. Contexto AuthProvider con el usuario y su documento users/{uid}.
+Al entrar por primera vez crea users/{uid} con role "client", name, email, photoUrl, createdAt
+y leaderSlug tomado de localStorage "refLeader" si existe.
 ```
 
-### Prompt 3 — Modelo de datos y reproductor de tutoriales
+### Prompt 3 — Invitación del líder
 ```
-Modelo en Firestore:
-tutorials/{slug}: { title, description, order, icon, coverUrl, durationMin, published }
-tutorials/{slug}/steps/{stepId}: { order, title, text, imageUrl, highlight: { x, y, w, h } (porcentajes), action: "tap"|"type"|"info", typedText? }
-users/{uid}/progress/{slug}: { completedSteps: string[], completed: boolean, updatedAt }
-
-Reproductor /tutoriales/:slug:
-- Marco de teléfono centrado que muestra imageUrl del paso actual.
-- Un recuadro animado (Framer Motion) resalta la zona "highlight" con un pulso y un dedo/cursor que simula el toque; si action == "type" se anima la escritura de typedText.
-- Panel lateral (abajo en móvil) con la lista de pasos, texto del paso y botones Anterior / Siguiente / Reproducir automático / Reiniciar.
-- Barra de progreso. Guardar el progreso en Firestore si hay sesión, si no en localStorage.
-- Pantalla final "¡Listo! Ahora hazlo tú" con botón "Abrir en mi celular" que muestra un código QR de la URL actual (usa la librería qrcode.react).
-La página /tutoriales muestra las tarjetas ordenadas por "order" con su % completado.
+Página /r/:slug: lee leaders/{slug} de Firestore y muestra "Te invitó {name}" con su foto,
+guarda slug en localStorage "refLeader" y muestra el botón "Empezar con Google".
+Si el usuario entra sin leaderSlug, muéstrale "¿Quién te invitó?" para escribir el código del líder
+(validar que exista en leaders) antes de ver Mi camino.
 ```
 
-### Prompt 4 — Contenido inicial (los 5 tutoriales)
+### Prompt 4 — Mi camino
 ```
-Crea un script de "seed" en /admin (botón "Cargar contenido inicial", solo admin) que cree estos tutoriales con pasos de ejemplo:
-1. crear-cuenta-nexo — "Crear cuenta en Nexo": Sign Up, verificación de correo, "Check your email", verificación completada.
-2. conectar-copyx — "Conectar tu cuenta con CopyX": iniciar sesión, Servicios, COPY:X, Register to CopyX, aviso "Importante: misma contraseña", Syncing, Sync Successful.
-3. kyc-tag-markets — "Verificación KYC en TAG Markets": Identity Verification, foto frente, foto reverso, Face Verification ("Mira de frente"), Verification submitted.
-4. deposito — "Cómo realizar un depósito": login, wallet, My wallet balances, modal de depósito, confirmación.
-5. luigi-mario — "Conectarte con Luigi o Mario": buscar la tarjeta de Luigi, Details, Performance, Reinvest; repetir para Mario.
-Usa imágenes placeholder; luego las reemplazaré desde el panel admin.
-```
-
-### Prompt 5 — Panel de administración
-```
-En /admin crea un CMS sencillo:
-- Lista de tutoriales (crear, editar, publicar/ocultar, reordenar con drag & drop).
-- Editor de pasos: subir imagen a Firebase Storage en public/tutorials/{slug}/, y sobre la imagen dibujar con el ratón el rectángulo "highlight" (guardar en porcentajes). Campos título, texto, acción, texto a escribir.
-- Vista previa en vivo del paso dentro del marco de teléfono.
-- Sección "Presentación": gestionar slides/{id} { order, title, body, imageUrl }.
+/camino: lista vertical de 5 pasos (cuenta, copyx, kyc, deposito, luigi-mario) con estado
+(pendiente, en curso, listo), barra de progreso y el siguiente paso destacado.
+/paso/:id: minitutorial (marco de teléfono con capturas y un resaltado animado sobre la zona a tocar,
+botones Anterior/Siguiente), luego la casilla "¡Listo!" que guarda users/{uid}.steps.{id}=true,
+currentStep y lastActivityAt.
+En el paso "cuenta" el botón principal "Crear mi cuenta en Nexo" abre leaders/{leaderSlug}.nexoRefLink.
 ```
 
-### Prompt 6 — Presentación
+### Prompt 5 — Me atasqué
 ```
-/presentacion: carrusel de diapositivas a pantalla completa leyendo la colección "slides" ordenada por "order".
-Navegación con flechas, teclado y swipe en móvil, indicador de página, modo pantalla completa.
-```
-
-### Prompt 7 — Comparador de estrategias
-```
-/comparador "¿Reinvertir o retirar las ganancias?":
-- Sección "Referencia histórica: Sara" con un caso de ejemplo editable en src/data/sara.ts (capital inicial, rendimiento por período, fechas).
-- "Configura tu escenario": capital inicial, rendimiento % por período, número de períodos, frecuencia (semanal/mensual), % de ganancias que se reinvierte (0–100), meta opcional.
-- "Cómo evoluciona tu dinero": gráfica de líneas (Recharts) comparando 100% reinvertir vs 100% retirar vs mezcla elegida.
-- "Ganancias por período": gráfica de barras y tabla.
-- Tarjeta "días para llegar a la meta".
-- Botón "Guardar escenario" en users/{uid}/scenarios (requiere login) y lista de escenarios guardados en /perfil.
-- Sección fija "Metodología y riesgos" explicando que es una simulación con rendimiento constante, que los resultados reales varían y que se puede perder capital.
+En cada paso, un botón flotante "Me atasqué". Abre un mini formulario con opciones rápidas según el paso
+(ej. en KYC: "No acepta la foto", "No me llega el correo", "Otro") y un campo opcional.
+Al enviar: crea un documento en "help" con uid, name, leaderSlug, step, message, createdAt, resolved:false,
+y abre https://wa.me/{whatsapp del líder}?text= con el mensaje
+"Hola {líder}, soy {nombre}. Estoy en el paso {n} ({título}): {mensaje}".
 ```
 
-### Prompt 8 — Perfil, pulido y despliegue
+### Prompt 6 — Panel del líder
 ```
-/perfil: nombre, foto, idioma, progreso de cada tutorial y escenarios guardados.
-Añade i18n (es/en) con react-i18next, empezando por los textos de la interfaz.
-Añade firebase.json para Firebase Hosting con "public": "dist" y rewrite de todas las rutas a /index.html (SPA).
-Añade un workflow de GitHub Actions .github/workflows/deploy.yml que en cada push a main haga npm ci, npm run build y despliegue a Firebase Hosting usando FirebaseExtended/action-hosting-deploy con el secret FIREBASE_SERVICE_ACCOUNT.
+/lider (solo role "leader"): arriba su link para compartir https://{dominio}/r/{leaderOf} con botones
+Copiar y Compartir por WhatsApp, y un formulario para editar su nombre, WhatsApp y Referral Link de Nexo.
+Debajo, sus referidos (users donde leaderSlug == leaderOf): nombre, foto, paso actual, % de avance,
+días sin actividad (rojo si > 3), y si tiene pedidos de ayuda abiertos. Filtros: "Necesitan ayuda",
+"Estancados", "Terminados". Botón WhatsApp por persona y botón "Resuelto" en cada pedido de ayuda.
 ```
 
----
+### Prompt 7 — Biblioteca, presentación y comparador
+```
+/biblioteca con todos los tutoriales, /presentacion con las diapositivas en carrusel, y /comparador
+"¿Reinvertir o retirar las ganancias?": escenario configurable (capital, % por período, períodos,
+% que se reinvierte), gráficas con Recharts, referencia histórica de Sara y sección fija
+"Metodología y riesgos".
+```
 
-## 4. Despliegue a Firebase Hosting desde GitHub
-
-1. En tu computadora (una sola vez):
-   ```bash
-   npm i -g firebase-tools
-   ```
-   ```bash
-   firebase login
-   ```
-   ```bash
-   firebase init hosting:github
-   ```
-   Eso crea la cuenta de servicio y el secret `FIREBASE_SERVICE_ACCOUNT_...` en el repo de GitHub
-   (ajusta el nombre del secret en `deploy.yml` si es distinto).
-2. Desde entonces: cambias algo en Lovable → commit en GitHub → Action → publicado en `https://<proyecto>.web.app`.
-3. Opcional: dominio propio en Firebase Hosting → *Agregar dominio personalizado*.
-
----
-
-## 5. Migrar las imágenes del index.html actual
-
-El `index.html` lleva las capturas en base64 (por eso pesa 18 MB). Hay que extraerlas a archivos
-y subirlas a Storage (o usar el editor del Prompt 5 una por una). Esto lo puedo hacer yo con un
-script: extraer todas las imágenes a una carpeta con nombres por tutorial.
+### Prompt 8 — PWA y publicación
+```
+Convierte la app en PWA con vite-plugin-pwa: manifest en español, íconos, modo standalone, caché offline
+de las páginas, y un aviso "Instalar la app" en Android y una guía en iOS (Compartir → Agregar a inicio).
+Añade firebase.json para Hosting (public: dist, rewrite de todo a /index.html) y un workflow de
+GitHub Actions que en cada push a main haga build y publique en Firebase Hosting.
+```
 
 ---
 
 ## Checklist
 
-- [ ] Proyecto Firebase con Auth, Firestore, Storage y reglas pegadas
-- [ ] Proyecto Lovable creado (Prompt 1) y conectado a GitHub
-- [ ] Prompts 2–8 aplicados
-- [ ] Tu usuario con `role: "admin"`
-- [ ] Imágenes reales cargadas
-- [ ] Deploy automático a Firebase Hosting funcionando
+- [ ] Proyecto Firebase con Google, Firestore y Storage → pegarme el `firebaseConfig`
+- [ ] Proyecto Lovable conectado a GitHub → decirme el nombre del repo
+- [ ] Tu usuario como admin; Enrique (y otros) como líderes con su Referral Link de Nexo
+- [ ] Tutoriales e imágenes pasados a la nueva app
+- [ ] Publicación automática en Firebase Hosting
