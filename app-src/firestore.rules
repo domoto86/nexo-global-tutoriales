@@ -1,0 +1,39 @@
+rules_version = '2';
+// Reglas de seguridad de Firestore para la app "Mi camino".
+// Copiar y pegar en: Consola de Firebase → Firestore Database → Reglas → Publicar.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownerPath() { return /databases/$(db)/documents/config/owner; }
+    function isAdmin() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.uid == request.auth.uid; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function leads(slug) { return signedIn() && slug != null && me().get('leaderOf', '') == slug; }
+
+    // El primero que toca "Soy el dueño de la app" queda como administrador (una sola vez).
+    match /config/owner {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+    match /leaders/{slug} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (leads(slug) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'whatsapp', 'nexoRefLink', 'photoUrl']));
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || leads(resource.data.get('leaderSlug', null)));
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role == 'client' && !('leaderOf' in request.resource.data);
+      allow update: if isAdmin() || (request.auth.uid == uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'leaderOf']) &&
+        (resource.data.get('leaderSlug', null) == null ||
+         request.resource.data.get('leaderSlug', null) == resource.data.get('leaderSlug', null)));
+    }
+    match /help/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin() || leads(resource.data.leaderSlug));
+      allow update: if (isAdmin() || leads(resource.data.leaderSlug)) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved']);
+    }
+  }
+}

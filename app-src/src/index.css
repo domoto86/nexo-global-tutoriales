@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@theme {
+  --color-ink: #07110b;
+  --color-panel: #0f1f15;
+  --color-panel2: #142a1c;
+  --color-line: #23402c;
+  --color-lime: #9bea42;
+  --color-lime-dim: #6fb52a;
+  --color-mute: #9db5a3;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html, body, #root { min-height: 100%; }
+body { background: var(--color-ink); color: #eef7ef; -webkit-tap-highlight-color: transparent; }
+@utility card { @apply rounded-2xl border border-line bg-panel p-4; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50; }
+@utility btn-lime { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50 bg-lime text-ink hover:bg-[#b2f562]; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50 border border-line bg-panel2 text-white hover:border-lime-dim; }
+@utility input { @apply w-full rounded-xl border border-line bg-ink px-3 py-3 text-white outline-none placeholder:text-mute/60 focus:border-lime; }
+@utility label { @apply mb-1 block text-sm text-mute; }

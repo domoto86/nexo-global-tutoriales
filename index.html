@@ -3639,4 +3639,22 @@ window.addEventListener('click',function(event){
   fn();
 },true);
 </script>
+<script id="deeplink-app-v1">
+/* Enlace directo a un tutorial: index.html?t=05  (usado por la app de onboarding /app/) */
+(function(){
+  var n=(new URLSearchParams(location.search).get('t')||'').padStart(2,'0');
+  if(!/^(0[1-9]|1[0-2])$/.test(n))return;
+  var bix={'09':'showBixIosTutorial','10':'showBixAndroidTutorial','11':'showBixRegisterTutorial','12':'showBixWalletTagTutorial'};
+  function open(){
+    try{
+      if(typeof navigateNexo==='function')navigateNexo('tutoriales');
+      if(typeof window.showTutorialMenu==='function')window.showTutorialMenu();
+      if(bix[n]){if(typeof window[bix[n]]==='function')window[bix[n]]();return;}
+      var tag=[].slice.call(document.querySelectorAll('.tutorial-tile .tag')).find(function(t){return new RegExp('tutorial\\s*'+n+'\\b','i').test(t.textContent)});
+      if(!tag)return;var card=tag.closest('.tutorial-tile');(card.querySelector('button')||card).click();
+    }catch(e){console.warn('deeplink',e)}
+  }
+  if(document.readyState==='complete')setTimeout(open,200);else window.addEventListener('load',function(){setTimeout(open,200)});
+})();
+</script>
 </body></html>
